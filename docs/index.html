@@ -15,6 +15,7 @@
 <main id="setup" class="screen">
   <div class="readout" id="readout" aria-live="polite"></div>
   <div class="body">
+    <button class="pick" id="pick"></button>
     <div class="seg big" id="mode" role="radiogroup" aria-label="ホットかアイスか"></div>
     <section class="beans">
       <h2>豆の量</h2>
@@ -26,6 +27,7 @@
       <input type="range" id="beanRange" min="10" max="40" step="1" aria-label="豆の量（グラム）">
       <div class="ruler" aria-hidden="true"><i>10</i><i>15</i><i>20</i><i>25</i><i>30</i><i>35</i><i>40</i></div>
       <p class="hint" id="cups"></p>
+      <p class="warn" id="short" hidden></p>
     </section>
     <section>
       <h2>焙煎度</h2>
@@ -45,7 +47,7 @@
       <ol class="schedule" id="schedule"></ol>
       <button class="link" id="why">このレシピの根拠を見る</button>
     </section>
-    <section id="lastBox" hidden><h2>前回のメモ</h2><p id="last"></p></section>
+    <section><h2>記録</h2><p id="last"></p><button class="link" id="toLog">これまでの記録を見る</button></section>
   </div>
   <footer><button class="primary" id="toPrep">準備へ進む</button></footer>
 </main>
@@ -70,19 +72,57 @@
   <p class="sr" id="bLive" aria-live="assertive"></p>
 </main>
 
-<main id="done" class="screen" hidden>
+<main id="rec" class="screen" hidden>
   <div class="body">
-    <h1 id="doneTitle"></h1><p id="doneText"></p>
-    <h2>濃さはどうでしたか</h2><div class="seg" id="fbStrength" role="radiogroup" aria-label="濃さの感想"></div>
-    <h2>味はどうでしたか</h2><div class="seg" id="fbTaste" role="radiogroup" aria-label="味の感想"></div>
-    <p class="advice" id="advice" hidden></p>
-    <h2>メモ</h2><textarea id="memo" rows="3" placeholder="豆の名前や気づいたこと"></textarea>
+    <h1 id="recTitle"></h1><p id="recText"></p>
+    <div class="fields">
+      <label class="wide">使った豆<select id="recBean"></select></label>
+      <label>日にち<input type="date" id="recDate" required></label>
+      <label>使った量（g）<input type="number" id="recG" inputmode="numeric" min="1" max="100"></label>
+    </div>
+    <h2 class="lead">この豆の感想</h2>
+    <h2>おいしさ</h2><div class="seg" id="recScore" role="radiogroup" aria-label="おいしさ 5段階"></div>
+    <div class="ends"><span>いまいち</span><span>とてもおいしい</span></div>
+    <div id="recTastes"></div>
+    <h2>感じた風味（いくつでも）</h2><div class="chips" id="recFlavor" role="group" aria-label="感じた風味"></div>
+    <h2>また買いたいですか</h2><div class="seg" id="recRebuy" role="radiogroup" aria-label="また買いたいか"></div>
+    <p class="hint">選ばなくても記録できます。もう一度押すと選択を外せます</p>
+    <h2>メモ</h2><textarea id="memo" rows="3" placeholder="この豆について気づいたことがあれば"></textarea>
+    <button class="link danger" id="recDel">この記録を消す</button>
   </div>
-  <footer><button class="primary" id="save">記録して設定に戻る</button></footer>
+  <footer><p class="err" id="recErr" role="alert"></p><button class="primary" id="save">記録する</button></footer>
+</main>
+
+<main id="notes" class="screen" hidden>
+  <header class="bar"><button class="link" data-go="setup">設定に戻る</button></header>
+  <div class="tabs"><div class="seg big" id="tab" role="radiogroup" aria-label="表示するもの"></div></div>
+  <div class="body">
+    <div id="beanList"></div><div id="logList"></div>
+    <div class="backup"><button class="link" id="export">控えを保存</button><button class="link" id="import">控えを読み込む</button><input type="file" id="file" accept="application/json,.json" hidden></div>
+    <p class="hint" id="backupMsg" role="status">記録はこのスマホの中だけにあります。機種変更の前に控えを保存してください</p>
+  </div>
+  <footer><button class="primary" id="add"></button></footer>
+</main>
+
+<main id="bean" class="screen" hidden>
+  <header class="bar"><button class="link" id="beanBack">やめて戻る</button></header>
+  <div class="body">
+    <h1 id="beanTitle"></h1>
+    <div class="fields">
+      <label class="wide">豆の名前<input type="text" id="bName" maxlength="40" placeholder="例：エチオピア イルガチェフェ"></label>
+      <label>全部の量（g）<input type="number" id="bTotal" inputmode="numeric" min="1" max="5000"></label>
+      <label>今の残り（g）<input type="number" id="bLeft" inputmode="numeric" min="0" max="5000" placeholder="新品なら空欄"></label>
+      <label class="wide">開けた日<input type="date" id="bOpened"></label>
+    </div>
+    <h2>焙煎度</h2><div class="seg" id="bRoast" role="radiogroup" aria-label="豆の焙煎度"></div>
+    <button class="link danger" id="beanDel">この豆を消す</button>
+  </div>
+  <footer><p class="err" id="beanErr" role="alert"></p><button class="primary" id="beanSave">保存する</button></footer>
 </main>
 
 <dialog id="whyDlg"><div id="whyBody"></div><button class="primary" id="whyClose">閉じる</button></dialog>
 <script src="recipes.js"></script>
+<script src="notes.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -97,3 +97,33 @@ dialog h1{font-size:21px;margin-top:0}dialog p,dialog li{font-size:15px;margin-b
 .ctl button:first-child{flex:1.6}.ctl .arm{background:var(--acc);color:var(--bg)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* 豆と記録 */
+.pick{display:grid;grid-template-columns:1fr auto;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:0 0 12px;margin-bottom:16px}
+.pick span{font-size:12px;color:var(--sub);grid-column:1/-1}.pick b{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick em{font-style:normal;color:var(--acc);font-size:15px;font-weight:600;align-self:center;margin-left:10px;font-variant-numeric:tabular-nums}
+.warn,.err{color:#FFB37A;font-size:15px}.err:not(:empty){margin-bottom:8px}.danger{color:#FFB37A;margin-top:18px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin-top:14px}
+.fields label{font-size:14px;color:var(--sub);min-width:0}.wide{grid-column:1/-1}
+.fields input,.fields select{display:block;width:100%;min-width:0;height:48px;margin-top:4px;padding:0 10px;font:inherit;font-size:17px;color:var(--ink);background:#211f1c;border:1px solid rgba(245,239,229,.34);border-radius:6px;color-scheme:dark;appearance:none;-webkit-appearance:none}
+.five button{font-size:13px;line-height:1.3}#recScore button{font:700 22px var(--num)}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-top:4px}
+.tabs{padding:0 20px}
+.item{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:16px 0;overflow-wrap:anywhere}
+.item h3{font-size:18px}.item p{font-size:15px;font-variant-numeric:tabular-nums}.item.off{opacity:.6}
+.left b{font:700 38px/1.2 var(--num)}.left span{color:var(--sub)}
+.stock{height:8px;background:var(--line);margin:4px 0 8px}.stock i{display:block;height:100%;background:var(--acc)}
+.acts{display:flex;gap:10px;margin-top:10px}.acts button{min-height:44px;padding:0 16px;border:1px solid rgba(245,239,229,.34);border-radius:6px;background:none;font-size:15px}
+.log span,.log b{display:block;font-size:14px}.log b{font-size:17px}
+.marks{display:flex!important;flex-wrap:wrap;gap:2px 14px;color:var(--acc)}.marks i{font-style:normal}
+.empty{padding:28px 0}.backup{display:flex;gap:24px;margin-top:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 14px;border:1px solid rgba(245,239,229,.34);border-radius:6px;background:none;font-size:15px}
+.chips [aria-pressed=true]{background:var(--ink);color:#151412;font-weight:700}
+#recRebuy+.hint{margin-top:14px}
+.lead{font-size:20px;color:var(--ink);margin-top:30px}.lead+h2{margin-top:8px}
+.chart{display:grid;grid-template-columns:3em 1fr;gap:6px 10px;margin:12px 0 10px;font-size:14px}
+.chart dt{color:var(--sub)}.chart dd{margin:0;display:flex;align-items:center;gap:14px}
+.axis{flex:1;height:12px;position:relative;background:linear-gradient(var(--sub),var(--sub)) center/100% 1px no-repeat,repeating-linear-gradient(90deg,var(--sub) 0 1px,transparent 1px 25%);border-right:1px solid var(--sub)}
+.axis i{position:absolute;top:-1px;width:14px;height:14px;margin-left:-7px;background:var(--acc);border-radius:3px}
+.chart em{font-style:normal;width:6.2em}

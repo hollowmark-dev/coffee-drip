@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const DEF={mode:'hot',roast:'medium',beans:20,recipe:{},ratio:{},taste:'std',strength:'3',sound:'voice',skipPrep:false};
+const DEF={mode:'hot',roast:'medium',beans:20,recipe:{},ratio:{},taste:'std',strength:'3',sound:'voice',skipPrep:false,bean:null};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const S={...DEF,...load('drip.settings',{})};
@@ -42,8 +42,7 @@ function renderSetup(){
   $('summary').textContent=[r.name,'1:'+ratio,r.taste&&'味 '+name('taste',S.taste),r.strength&&'濃さ '+name('strength',S.strength)].filter(Boolean).join('・');
   $('schedule').innerHTML=p.steps.map((s,i)=>`<li><span>${fmt(s.at)}</span><span>${s.name||(i+1)+'投目'} ＋${s.add}g</span><b>${s.to}gまで</b></li>`).join('')+`<li><span>${fmt(p.end)}</span><span>ドリッパーを外す</span></li>`;
   $('skipPrep').checked=S.skipPrep;$('toPrep').textContent=S.skipPrep?'抽出をはじめる':'準備へ進む';
-  const l=load('drip.log',[])[0];$('lastBox').hidden=!l;
-  if(l)$('last').textContent=[l.date,l.what,l.advice,l.memo].filter(Boolean).join('／');
+  renderStock();
 }
 const bean=v=>set('beans',Math.min(40,Math.max(10,v)));
 $('minus').onclick=()=>bean(S.beans-1);$('plus').onclick=()=>bean(S.beans+1);
@@ -84,7 +83,7 @@ const now=()=>B.paused?B.held:(performance.now()-B.t0)/1000*B.speed;
 function begin(){
   try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
   const p=plan(),speed=+new URLSearchParams(location.search).get('speed')||1;
-  B={p,t0:performance.now()+3000/speed,speed,paused:false,held:0,fired:new Set(),what:`${name('mode',S.mode)} ${name('roast',S.roast)} 豆${S.beans}g ${p.name}`};
+  B={p,t0:performance.now()+3000/speed,speed,paused:false,held:0,fired:new Set(),g:S.beans,ratio:current().ratio,what:`${name('mode',S.mode)} ${name('roast',S.roast)} ${p.name}`};
   const tot=p.water+p.ice,ip=p.ice/tot*100;
   document.querySelector('.ice').style.height=ip+'%';
   document.querySelector('.water').style.bottom=ip+'%';
@@ -133,26 +132,122 @@ $('reset').onclick=()=>{if(!$('reset').classList.contains('arm')){$('reset').cla
 function stop(){clearInterval(tick);window.speechSynthesis?.cancel();wake(false);B=null}
 $('start').onclick=begin;
 
-/* ---- 完成 ---- */
-let F;
+/* ---- 記録と在庫 ---- */
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const day=s=>{const [y,m,d]=s.split('-').map(Number);return (y===new Date().getFullYear()?'':y+'/')+`${m}/${d}（${'日月火水木金土'[new Date(y,m-1,d).getDay()]}）`};
+let BEANS=load('drip.beans',[]),LOGS=migrate(load('drip.log',[]));
+function keep(){store('drip.beans',BEANS);store('drip.log',LOGS)}
+const beanOf=id=>BEANS.find(b=>b.id===id);
+const TWICE=(btn,label,run)=>{let t;const off=()=>{clearTimeout(t);t=0;btn.textContent=label};
+  btn.onclick=()=>{if(!t){btn.textContent='もう一度押すと消えます';t=setTimeout(off,3000)}else{off();run()}}};
+
 function finish(){
-  F={what:B.what,s:'ok',t:'ok',touched:false};const ice=B.p.ice;beep(1046,.18);beep(1318,.18,.2);beep(1568,.4,.4);buzz([200,100,200]);
+  const ice=B.p.ice,b=beanOf(S.bean);beep(1046,.18);beep(1318,.18,.2);beep(1568,.4,.4);buzz([200,100,200]);
   const w=ice?'できました。氷とよく混ぜてください':'できました。ドリッパーを外してください';
-  stop();say(w);$('doneTitle').textContent='できあがり';
-  $('doneText').textContent=ice?'ドリッパーを外し、氷とよく混ぜて冷やします。グラスに新しい氷を入れて注いでください。':'ドリッパーを外し、サーバーを軽く回して濃さをそろえてから注いでください。';
-  $('memo').value='';renderDone();go('done');
+  // 豆はもう挽いてあるので、感想を書かずに閉じても在庫が合うように先に記録する
+  const l={id:uid(),date:today(),beanId:b?.id??null,beanName:b?.name??'',g:B.g,what:B.what,ratio:B.ratio,score:null,memo:''};
+  LOGS.unshift(l);LOGS=sortLogs(LOGS);keep();stop();say(w);
+  openRec(l,'できあがり',ice?'ドリッパーを外し、氷とよく混ぜて冷やします。':'ドリッパーを外し、サーバーを軽く回してから注いでください。','setup');
 }
-function renderDone(){
-  seg('fbStrength',[['thin','薄い'],['ok','ちょうどいい'],['thick','濃い']],F.s,v=>{F.s=v;F.touched=true;renderDone()});
-  seg('fbTaste',[['sour','酸っぱい'],['ok','ちょうどいい'],['bitter','苦い・渋い']],F.t,v=>{F.t=v;F.touched=true;renderDone()});
-  F.advice=[{thin:'次は比率の数字を1つ小さくする',thick:'次は比率の数字を1つ大きくする'}[F.s],{sour:'次は少し細かく挽く',bitter:'次は少し粗く挽く'}[F.t]].filter(Boolean).join('。').replace('。次は','。');
-  $('advice').hidden=!F.advice;$('advice').textContent=F.advice+'。';
+let F,back;
+function openRec(l,title,text,to){
+  F={...l};back=to;$('recTitle').textContent=title;$('recText').textContent=text;$('recErr').textContent='';
+  const opts=BEANS.map(b=>[b.id,b.name]);if(l.beanId&&!beanOf(l.beanId))opts.unshift([l.beanId,l.beanName]);
+  $('recBean').innerHTML='<option value="">豆を決めない</option>'+opts.map(([i,n])=>`<option value="${esc(i)}">${esc(n)}</option>`).join('');
+  $('recBean').value=l.beanId||'';$('recDate').value=l.date;$('recG').value=l.g||'';$('memo').value=l.memo||'';
+  $('recDel').hidden=!LOGS.some(x=>x.id===l.id);renderRec();go('rec');
 }
-$('save').onclick=()=>{const d=new Date(),log=load('drip.log',[]);
-  log.unshift({date:`${d.getMonth()+1}/${d.getDate()}`,what:F.what,s:F.s,t:F.t,advice:F.advice,memo:$('memo').value.trim()});
-  store('drip.log',log.slice(0,100));renderSetup();go('setup')};
+function renderRec(){
+  const flip=(k,v)=>{F[k]=F[k]===v?null:v;renderRec()};
+  seg('recScore',[1,2,3,4,5].map(n=>[n,String(n)]),F.score,v=>flip('score',v));
+  if(!$('recTastes').children.length)$('recTastes').innerHTML=TASTES.map(([k,n])=>`<h2>${n}</h2><div class="seg five" id="t-${k}" role="radiogroup" aria-label="${n}"></div>`).join('');
+  for(const [k,,labels] of TASTES)seg('t-'+k,labels.map((x,i)=>[i+1,x]),F[k],v=>flip(k,v));
+  $('recFlavor').replaceChildren(...FLAVORS.map(f=>{const b=document.createElement('button'),on=(F.flavor||[]).includes(f);b.type='button';b.textContent=f;b.setAttribute('aria-pressed',on);
+    b.onclick=()=>{F.flavor=on?F.flavor.filter(x=>x!==f):[...(F.flavor||[]),f];renderRec();[...$('recFlavor').children].find(x=>x.textContent===f).focus()};return b}));
+  seg('recRebuy',REBUY,F.rebuy,v=>flip('rebuy',v));
+}
+$('save').onclick=()=>{
+  const g=Math.round(+$('recG').value),id=$('recBean').value||null;
+  if(!$('recDate').value||!(g>=1&&g<=100)){$('recErr').textContent='日にちと、使った量（1〜100g）を入れてください';return}
+  Object.assign(F,{date:$('recDate').value,g,beanId:id,beanName:id?(beanOf(id)?.name??F.beanName):'',memo:$('memo').value.trim()});
+  const i=LOGS.findIndex(l=>l.id===F.id);if(i<0)LOGS.unshift(F);else LOGS[i]=F;
+  LOGS=sortLogs(LOGS);keep();leave(back);
+};
+TWICE($('recDel'),'この記録を消す',()=>{LOGS=LOGS.filter(l=>l.id!==F.id);keep();leave(back)});
+function leave(to){renderSetup();if(to==='notes')renderNotes();go(to)}
+
+let tab='bean';
+function openNotes(t){tab=t;renderNotes();go('notes')}
+function renderNotes(){
+  seg('tab',[['bean','豆'],['log','記録']],tab,v=>{tab=v;renderNotes()});
+  $('beanList').hidden=tab!=='bean';$('logList').hidden=tab!=='log';$('add').textContent=tab==='bean'?'豆を足す':'記録を足す';
+  const rows=BEANS.map(b=>[b,stock(b,LOGS,S.beans)]).sort((x,y)=>(x[1].left<=0)-(y[1].left<=0));
+  $('beanList').innerHTML=rows.length?rows.map(([b,s])=>`<article class="item${s.left<=0?' off':''}"><h3>${esc(b.name)}</h3>
+    <p class="left">残り <b>${s.left}</b>g<span> / ${b.total}g</span></p><div class="stock"><i style="width:${Math.min(100,s.left/b.total*100)}%"></i></div>
+    <p>${s.count}回ひいた（${s.used}g）・${s.left<=0?'使い切り':`${S.beans}gずつなら あと${s.times}回`}</p>
+    <p class="hint">${[name('roast',b.roast),b.opened&&day(b.opened)+'に開けた',s.avg&&'おいしさ平均 '+s.avg.toFixed(1)].filter(Boolean).join('・')}</p>
+    ${chart(b)}
+    <div class="acts"><button data-use="${esc(b.id)}">${S.bean===b.id?'使用中':'この豆を使う'}</button><button data-edit="${esc(b.id)}">直す</button></div></article>`).join('')
+    :'<p class="empty">まだ豆がありません。袋の量を入れておくと、淹れるたびに残りが減ります。</p>';
+  $('logList').innerHTML=LOGS.length?LOGS.map(l=>`<button class="item log" data-log="${esc(l.id)}"><span class="hint">${day(l.date)}</span>
+    <b>${esc(l.beanName||'豆の指定なし')}　${l.g}g</b><span>${esc(l.what||'')}${l.ratio?` 1:${l.ratio}`:''}</span>
+    <span class="marks">${[l.score&&`おいしさ ${l.score}/5`,...TASTES.map(([k,n,t])=>l[k]==null?'':`${n} ${t[l[k]-1]}`),(l.flavor||[]).map(esc).join('・'),REBUY.find(r=>r[0]===l.rebuy)?.[1]].filter(Boolean).map(x=>`<i>${x}</i>`).join('')||'<i>感想はまだ</i>'}</span>
+    ${l.memo?`<span>${esc(l.memo)}</span>`:''}</button>`).join(''):'<p class="empty">まだ記録がありません。最後まで淹れると、自動で1件増えます。</p>';
+  $('beanList').querySelectorAll('[data-use]').forEach(e=>e.onclick=()=>useBean(e.dataset.use));
+  $('beanList').querySelectorAll('[data-edit]').forEach(e=>e.onclick=()=>openBean(beanOf(e.dataset.edit)));
+  $('logList').querySelectorAll('[data-log]').forEach(e=>e.onclick=()=>openRec(LOGS.find(l=>l.id===e.dataset.log),'記録を直す','','notes'));
+}
+/* 豆の味の傾向（記録の平均） */
+function chart(b){
+  const p=profile(b,LOGS),rows=TASTES.filter(([k])=>p[k]),f=topFlavors(b,LOGS),re=REBUY.find(r=>r[0]===usedOf(b,LOGS).find(l=>l.rebuy)?.rebuy);
+  return (rows.length?`<dl class="chart">${rows.map(([k,n,t])=>`<dt>${n}</dt><dd><span class="axis" role="img" aria-label="5段階で${p[k].toFixed(1)}"><i style="left:${(p[k]-1)*25}%"></i></span><em>${t[Math.round(p[k])-1]}</em></dd>`).join('')}</dl>`:'')
+    +(f.length?`<p>感じた風味　<b>${f.map(esc).join('・')}</b></p>`:'')+(re?`<p>次は　<b>${re[1]}</b></p>`:'');
+}
+function useBean(id){const b=beanOf(id);S.bean=id;S.roast=b.roast;store('drip.settings',S);renderSetup();go('setup')}
+$('add').onclick=()=>tab==='bean'?openBean():openRec({id:uid(),date:today(),beanId:beanOf(S.bean)?S.bean:null,beanName:'',g:S.beans,what:'手で足した記録',score:null,memo:''},'記録を足す','','notes');
+$('pick').onclick=()=>BEANS.length?openNotes('bean'):openBean();
+$('toLog').onclick=()=>openNotes('log');
+
+let E;
+function openBean(b){
+  E=b?{...b}:{id:uid(),name:'',roast:S.roast,total:'',adj:0,opened:today()};E.isNew=!b;E.left0=b?stock(b,LOGS,1).left:'';
+  $('beanTitle').textContent=b?'豆を直す':'豆を足す';$('beanErr').textContent='';$('beanDel').hidden=!b;
+  $('bName').value=E.name;$('bTotal').value=E.total;$('bLeft').value=E.left0;$('bOpened').value=E.opened||'';
+  const r=()=>seg('bRoast',OPT.roast,E.roast,v=>{E.roast=v;r()});r();go('bean');
+}
+$('beanBack').onclick=()=>leave(BEANS.length?'notes':'setup');
+$('beanSave').onclick=()=>{
+  const n=$('bName').value.trim(),t=Math.round(+$('bTotal').value),raw=$('bLeft').value,l=Math.round(+raw);
+  if(!n||!(t>=1&&t<=5000)){$('beanErr').textContent='豆の名前と、全部の量（g）を入れてください';return}
+  if(raw!==''&&!(l>=0&&l<=t)){$('beanErr').textContent='残りは、全部の量より少ない数にしてください';return}
+  const b={id:E.id,name:n,roast:E.roast,total:t,adj:E.adj||0,opened:$('bOpened').value};
+  if(raw!==''&&(E.isNew||l!==E.left0))b.adj=adjFor(t,stock(b,LOGS,1).used,l);
+  const i=BEANS.findIndex(x=>x.id===b.id);if(i<0)BEANS.unshift(b);else BEANS[i]=b;
+  for(const x of LOGS)if(x.beanId===b.id)x.beanName=n;
+  keep();navigator.storage?.persist?.();
+  if(E.isNew)useBean(b.id);else{if(S.bean===b.id){S.roast=b.roast;store('drip.settings',S)}leave('notes')}
+};
+TWICE($('beanDel'),'この豆を消す',()=>{BEANS=BEANS.filter(b=>b.id!==E.id);if(S.bean===E.id){S.bean=null;store('drip.settings',S)}keep();leave('notes')});
+
+$('export').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({app:'drip',v:1,beans:BEANS,logs:LOGS})],{type:'application/json'}));
+  const a=document.createElement('a');a.href=u;a.download=`drip-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(u),9000)};
+$('import').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const n=[BEANS.length,LOGS.length],r=mergeBackup({beans:BEANS,logs:LOGS},JSON.parse(await f.text()));BEANS=r.beans;LOGS=r.logs;keep();renderSetup();renderNotes();
+    $('backupMsg').textContent=`読み込みました。豆 ${BEANS.length-n[0]}件、記録 ${LOGS.length-n[1]}件を足しました`}
+  catch{$('backupMsg').textContent='読み込めませんでした。このアプリで保存した控えを選んでください'}};
+
+function renderStock(){
+  const b=beanOf(S.bean),s=b&&stock(b,LOGS,S.beans);
+  $('pick').innerHTML=b?`<span>使う豆</span><b>${esc(b.name)}</b><em>残り ${s.left}g・あと${s.times}回</em>`:`<span>使う豆</span><b>${BEANS.length?'選ぶ':'登録する'}</b><em>残りの量を数えます</em>`;
+  $('short').hidden=!b||s.left>=S.beans;if(b)$('short').textContent=`この豆の残りは${s.left}gで、${S.beans}gには足りません`;
+  const l=b?LOGS.find(x=>x.beanId===b.id):LOGS[0];
+  $('last').textContent=l?['前回 '+day(l.date),l.score&&`おいしさ ${l.score}/5`,(l.flavor||[]).join('・'),l.memo].filter(Boolean).join('／'):b?'この豆の記録はまだありません':'まだありません';
+}
 
 $('why').onclick=()=>{const {r}=current();$('whyBody').innerHTML=whyHtml(r,S);$('whyDlg').showModal();$('whyDlg').scrollTop=0};
 $('whyClose').onclick=()=>$('whyDlg').close();
-renderSetup();
+keep();renderSetup();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');

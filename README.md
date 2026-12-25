@@ -2,6 +2,8 @@
 豆の量・焙煎度・ホット/アイスに合わせて、お湯を注ぐタイミングと量（はかりの累計g）を音と声で案内するスマホ向けアプリ。
 
 - `docs/` … アプリ本体（外部ライブラリなし）。`docs/recipes.js` がレシピの数値と出典、`docs/app.js` が画面とタイマー
+- `docs/notes.js` … 豆の在庫と記録の計算。データは端末の localStorage（drip.beans / drip.log / drip.settings）
+- `tools/check_notes.js` … 在庫・記録・控えの読み込みの点検
 - `tools/check.js` … 全組み合わせの量と時刻の点検（`node tools/check.js`）
 - `?speed=10` を付けて開くと10倍速で確認できる
 
