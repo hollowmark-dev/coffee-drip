@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ドリップ案内</title>
+<meta name="description" content="豆の量と焙煎度に合わせて、お湯を注ぐタイミングと量を案内するタイマー">
+<meta name="theme-color" content="#151412">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="setup" class="screen">
+  <div class="readout" id="readout" aria-live="polite"></div>
+  <div class="body">
+    <div class="seg big" id="mode" role="radiogroup" aria-label="ホットかアイスか"></div>
+    <section class="beans">
+      <h2>豆の量</h2>
+      <div class="stepper">
+        <button id="minus" aria-label="1グラム減らす">−</button>
+        <output id="beans"></output>
+        <button id="plus" aria-label="1グラム増やす">＋</button>
+      </div>
+      <input type="range" id="beanRange" min="10" max="40" step="1" aria-label="豆の量（グラム）">
+      <div class="ruler" aria-hidden="true"><i>10</i><i>15</i><i>20</i><i>25</i><i>30</i><i>35</i><i>40</i></div>
+      <p class="hint" id="cups"></p>
+    </section>
+    <section>
+      <h2>焙煎度</h2>
+      <div class="seg" id="roast" role="radiogroup" aria-label="焙煎度"></div>
+    </section>
+    <details id="more">
+      <summary><span>細かい調整</span><b id="summary"></b></summary>
+      <h2>レシピ</h2><div class="list" id="recipe" role="radiogroup" aria-label="レシピ"></div>
+      <div id="tasteBox"><h2>味わい</h2><div class="seg" id="taste" role="radiogroup" aria-label="味わい"></div></div>
+      <div id="strengthBox"><h2>濃さ</h2><div class="seg" id="strength" role="radiogroup" aria-label="濃さ"></div></div>
+      <h2>比率（豆 1 に対する湯）</h2><div class="seg" id="ratio" role="radiogroup" aria-label="比率"></div>
+      <h2>お知らせ</h2><div class="seg" id="sound" role="radiogroup" aria-label="お知らせ"></div>
+      <label class="check"><input type="checkbox" id="skipPrep"> 準備の画面をとばす</label>
+    </details>
+    <section>
+      <h2>注ぐ予定</h2>
+      <ol class="schedule" id="schedule"></ol>
+      <button class="link" id="why">このレシピの根拠を見る</button>
+    </section>
+    <section id="lastBox" hidden><h2>前回のメモ</h2><p id="last"></p></section>
+  </div>
+  <footer><button class="primary" id="toPrep">準備へ進む</button></footer>
+</main>
+
+<main id="prep" class="screen" hidden>
+  <header class="bar"><button class="link" data-go="setup">設定に戻る</button></header>
+  <div class="body"><h1>準備</h1><ul class="prep" id="prepList"></ul></div>
+  <footer><p class="hint">押すと3秒数えてから始まります</p><button class="primary" id="start">抽出をはじめる</button></footer>
+</main>
+
+<main id="brew" class="screen" hidden data-phase="wait">
+  <div class="gauge" aria-hidden="true"><div class="ice"></div><div class="water"></div><div class="notches"></div></div>
+  <div class="stage">
+    <div class="top"><span id="bStep"></span><span id="bClock"></span></div>
+    <div class="state"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="i-pour"><path d="M6 14h22v12a10 10 0 0 1-10 10h-2A10 10 0 0 1 6 26zM28 18l12-6v5"/><path d="M40 22v20" stroke-dasharray="5 4"/></g><g class="i-wait"><path d="M8 10h32L28 30h-8z"/><path d="M24 36v2M24 42v1"/></g></svg><strong id="bState"></strong></div>
+    <div class="hero"><p id="bPre"></p><div id="bNum"></div><p id="bPost"></p></div>
+    <p class="sub" id="bSub"></p>
+    <div class="pace"><i id="bPace"></i></div>
+    <div class="next" id="bNext"></div>
+    <div class="ctl"><button id="pause">一時停止</button><button id="reset">やり直し</button></div>
+  </div>
+  <p class="sr" id="bLive" aria-live="assertive"></p>
+</main>
+
+<main id="done" class="screen" hidden>
+  <div class="body">
+    <h1 id="doneTitle"></h1><p id="doneText"></p>
+    <h2>濃さはどうでしたか</h2><div class="seg" id="fbStrength" role="radiogroup" aria-label="濃さの感想"></div>
+    <h2>味はどうでしたか</h2><div class="seg" id="fbTaste" role="radiogroup" aria-label="味の感想"></div>
+    <p class="advice" id="advice" hidden></p>
+    <h2>メモ</h2><textarea id="memo" rows="3" placeholder="豆の名前や気づいたこと"></textarea>
+  </div>
+  <footer><button class="primary" id="save">記録して設定に戻る</button></footer>
+</main>
+
+<dialog id="whyDlg"><div id="whyBody"></div><button class="primary" id="whyClose">閉じる</button></dialog>
+<script src="recipes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
