@@ -113,7 +113,7 @@ dialog h1{font-size:21px;margin-top:0}dialog p,dialog li{font-size:15px;margin-b
 .item h3{font-size:18px}.item p{font-size:15px;font-variant-numeric:tabular-nums}.item.off{opacity:.6}
 .left b{font:700 38px/1.2 var(--num)}.left span{color:var(--sub)}
 .stock{height:8px;background:var(--line);margin:4px 0 8px}.stock i{display:block;height:100%;background:var(--acc)}
-.acts{display:flex;gap:10px;margin-top:10px}.acts button{min-height:44px;padding:0 16px;border:1px solid rgba(245,239,229,.34);border-radius:6px;background:none;font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.acts button{min-height:44px;padding:0 12px;white-space:nowrap;border:1px solid rgba(245,239,229,.34);border-radius:6px;background:none;font-size:15px}
 .log span,.log b{display:block;font-size:14px}.log b{font-size:17px}
 .marks{display:flex!important;flex-wrap:wrap;gap:2px 14px;color:var(--acc)}.marks i{font-style:normal}
 .empty{padding:28px 0}.backup{display:flex;gap:24px;margin-top:18px}
@@ -127,3 +127,23 @@ dialog h1{font-size:21px;margin-top:0}dialog p,dialog li{font-size:15px;margin-b
 .axis{flex:1;height:12px;position:relative;background:linear-gradient(var(--sub),var(--sub)) center/100% 1px no-repeat,repeating-linear-gradient(90deg,var(--sub) 0 1px,transparent 1px 25%);border-right:1px solid var(--sub)}
 .axis i{position:absolute;top:-1px;width:14px;height:14px;margin-left:-7px;background:var(--acc);border-radius:3px}
 .chart em{font-style:normal;width:6.2em}
+
+/* 評価：一覧は缶の棚、詳しい画面は豆の紋（花びらの色は焙煎度。浅い＝明るい） */
+.r-light{--roast:#F0C27A}.r-medium{--roast:#E08A3E}.r-dark{--roast:#B4623A}
+.links{display:flex;gap:24px;flex-wrap:wrap}
+.total{display:flex;margin-bottom:18px}.total div{flex:1}.total span{display:block;font-size:12px;color:var(--sub)}
+.total b{font:700 28px/1.2 var(--num)}.total small,.lead small{font-size:13px;margin-left:4px;font-weight:400;color:var(--sub)}
+.score{color:var(--sub);font-size:16px;margin-top:10px}.score b{font:700 44px/1.25 var(--num);color:var(--ink);margin-right:2px}
+.shelf{display:grid;gap:0 10px;align-items:end;border-bottom:5px solid #3A332B;margin-bottom:20px}.n2{grid-template-columns:repeat(2,minmax(0,1fr))}.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.can{display:block;width:100%;padding:0;border:0;background:none;text-align:left;color:#151412}.can span{display:block}.can.pale{color:#F5EFE5}
+.lid{height:12px;margin:0 5px;border-radius:4px 4px 0 0;background:#8E8578}.rim{height:5px;border-radius:2px;background:#6E665B}.tin{background:#2B2722;padding:9px 0 8px}
+.can .label{display:flex;flex-direction:column;height:166px;padding:8px 9px}
+.can strong{flex:none;font-size:14px;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.can .fl{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}.can .pt{margin-top:auto;font-size:13px}.can .pt b{font:700 28px/1 var(--num)}
+.can svg{width:84px;margin-top:6px;fill:currentColor;flex:none}
+.can .lv{height:8px;margin:9px 9px 0;background:var(--bg)}.lv i{display:block;height:100%;background:var(--acc)}.rest{font-size:13px;padding:4px 9px 0;color:var(--sub);font-variant-numeric:tabular-nums}
+.gone .lid{display:none}.gone .tin{padding:7px 0}.gone .label{height:132px;padding:7px 6px}.gone strong{font-size:13px}.gone .pt b{font-size:22px}.gone svg{width:60px}
+.key{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--sub)}.key span:first-child{width:100%}.key i{display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px}
+.crest{display:block;width:100%;max-width:360px;margin:6px auto 0}.crest text{font-size:8.5px;fill:var(--ink)}.crest .none{fill:var(--sub);opacity:.6}.petals{fill:var(--roast)}
+.ring{fill:none;stroke:rgba(245,239,229,.2);stroke-width:3.5}.ring.on{stroke:var(--acc)}.ring.gone{stroke:var(--roast);stroke-width:1.5}
+.dot{display:inline-block;margin-right:12px}.dot::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:5px}

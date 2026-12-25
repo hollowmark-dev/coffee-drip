@@ -176,20 +176,20 @@ $('save').onclick=()=>{
   LOGS=sortLogs(LOGS);keep();leave(back);
 };
 TWICE($('recDel'),'この記録を消す',()=>{LOGS=LOGS.filter(l=>l.id!==F.id);keep();leave(back)});
-function leave(to){renderSetup();if(to==='notes')renderNotes();go(to)}
+function leave(to){renderSetup();if(to==='notes')renderNotes();if(to==='view'&&!renderView()){renderNotes();to='notes'}go(to)}
 
 let tab='bean';
 function openNotes(t){tab=t;renderNotes();go('notes')}
 function renderNotes(){
-  seg('tab',[['bean','豆'],['log','記録']],tab,v=>{tab=v;renderNotes()});
-  $('beanList').hidden=tab!=='bean';$('logList').hidden=tab!=='log';$('add').textContent=tab==='bean'?'豆を足す':'記録を足す';
+  seg('tab',[['bean','在庫'],['taste','評価'],['log','記録']],tab,v=>{tab=v;renderNotes()});
+  $('beanList').hidden=tab!=='bean';$('logList').hidden=tab!=='log';$('tasteList').hidden=tab!=='taste';
+  $('add').parentNode.hidden=$('backup').hidden=tab==='taste';renderTastes();$('add').textContent=tab==='bean'?'豆を足す':'記録を足す';
   const rows=BEANS.map(b=>[b,stock(b,LOGS,S.beans)]).sort((x,y)=>(x[1].left<=0)-(y[1].left<=0));
   $('beanList').innerHTML=rows.length?rows.map(([b,s])=>`<article class="item${s.left<=0?' off':''}"><h3>${esc(b.name)}</h3>
     <p class="left">残り <b>${s.left}</b>g<span> / ${b.total}g</span></p><div class="stock"><i style="width:${Math.min(100,s.left/b.total*100)}%"></i></div>
     <p>${s.count}回ひいた（${s.used}g）・${s.left<=0?'使い切り':`${S.beans}gずつなら あと${s.times}回`}</p>
-    <p class="hint">${[name('roast',b.roast),b.opened&&day(b.opened)+'に開けた',s.avg&&'おいしさ平均 '+s.avg.toFixed(1)].filter(Boolean).join('・')}</p>
-    ${chart(b)}
-    <div class="acts"><button data-use="${esc(b.id)}">${S.bean===b.id?'使用中':'この豆を使う'}</button><button data-edit="${esc(b.id)}">直す</button></div></article>`).join('')
+    <p class="hint">${[name('roast',b.roast),b.opened&&day(b.opened)+'に開けた'].filter(Boolean).join('・')}</p>
+    <div class="acts"><button data-use="${esc(b.id)}">${S.bean===b.id?'使用中':'この豆を使う'}</button><button data-edit="${esc(b.id)}">直す</button>${s.left>0&&s.times<1?`<button data-end="${esc(b.id)}">使い切りにする</button>`:''}</div></article>`).join('')
     :'<p class="empty">まだ豆がありません。袋の量を入れておくと、淹れるたびに残りが減ります。</p>';
   $('logList').innerHTML=LOGS.length?LOGS.map(l=>`<button class="item log" data-log="${esc(l.id)}"><span class="hint">${day(l.date)}</span>
     <b>${esc(l.beanName||'豆の指定なし')}　${l.g}g</b><span>${esc(l.what||'')}${l.ratio?` 1:${l.ratio}`:''}</span>
@@ -197,23 +197,75 @@ function renderNotes(){
     ${l.memo?`<span>${esc(l.memo)}</span>`:''}</button>`).join(''):'<p class="empty">まだ記録がありません。最後まで淹れると、自動で1件増えます。</p>';
   $('beanList').querySelectorAll('[data-use]').forEach(e=>e.onclick=()=>useBean(e.dataset.use));
   $('beanList').querySelectorAll('[data-edit]').forEach(e=>e.onclick=()=>openBean(beanOf(e.dataset.edit)));
+  $('beanList').querySelectorAll('[data-end]').forEach(e=>e.onclick=()=>{const b=beanOf(e.dataset.end);b.adj=adjFor(b.total,stock(b,LOGS,1).used,0);keep();renderSetup();renderNotes()});
   $('logList').querySelectorAll('[data-log]').forEach(e=>e.onclick=()=>openRec(LOGS.find(l=>l.id===e.dataset.log),'記録を直す','','notes'));
 }
+/* ---- 評価 ---- */
+/* 風味ごとのラベルの色。light=文字を明るくする色 */
+const COLOR={'フルーツ':'#E0714C','柑橘':'#E8AE3C','ベリー':'#A8405E','花':'#D79DB4','紅茶':'#A9552F','はちみつ':'#DDB457','キャラメル':'#C07A34','チョコ':'#744437','ナッツ':'#BC9A6C','香ばしい':'#8A6646','スパイス':'#97914C','草・豆っぽい':'#7F9E79'};
+const PALE=['ベリー','紅茶','チョコ','香ばしい'],NONE='#CFC4B2';
+/* 豆の紋：味の6項目が花びら（強いほど大きい）、中心と外の点が感じた風味、外の輪が残り */
+function crest(g){
+  const p=profile(g,LOGS),f=topFlavors(g,LOGS),at=(d,r)=>{const a=(d-90)*Math.PI/180;return [(Math.cos(a)*r).toFixed(1),(Math.sin(a)*r).toFixed(1)]};
+  const has=TASTES.filter(([k])=>p[k]);if(!has.length&&!f.length)return '';
+  const petal=([k],i)=>{const v=p[k];if(!v)return '';const L=13+v*6.6,w=6+v*3.1;return `<path transform="rotate(${i*60})" d="M0 -11C${-w*.7} ${-L*.45} ${-w} ${-L*.8} 0 ${-L}C${w} ${-L*.8} ${w*.7} ${-L*.45} 0 -11Z"/>`};
+  const ring=g.left?`<circle class="ring" r="58"/><circle class="ring on" r="58" pathLength="100" stroke-dasharray="${Math.min(100,g.left/g.full*100)} 100" transform="rotate(-90)"/>`:'<circle class="ring gone" r="58"/>';
+  return `<svg class="crest" viewBox="-100 -80 200 160" role="img" aria-label="${has.map(([k,n])=>n+p[k].toFixed(1)).join('、')||'味の評価なし'}"><g class="petals">${TASTES.map(petal).join('')}</g>
+    <circle r="7" fill="${COLOR[f[0]]||NONE}"/>${f.map((x,i)=>{const [a,b]=at(FLAVORS.indexOf(x)*30+15,51.5);return `<circle cx="${a}" cy="${b}" r="${i?3:4.6}" fill="${COLOR[x]}"/>`}).join('')}${ring}
+    ${TASTES.map(([k,n],i)=>{const [x,y]=at(i*60,66);return `<text class="${p[k]?'':'none'}" x="${x}" y="${+y+(i===0?0:i===3?8:4)}" text-anchor="${i%3?(i<3?'start':'end'):'middle'}">${n}</text>`}).join('')}</svg>`;
+}
+/* 一覧の缶：ふたがあるのが今ある豆、ラベルの色は一番感じた風味 */
+function can(g){
+  const p=profile(g,LOGS),f=topFlavors(g,LOGS),on=g.left>0;
+  const bars=Object.keys(p).length?`<svg viewBox="0 0 57 20" aria-hidden="true">${TASTES.map(([k],i)=>{const h=p[k]?p[k]*4:.8;return `<rect x="${i*10}" y="${20-h}" width="7" height="${h}"/>`}).join('')}</svg>`:'';
+  return `<button class="can${on?'':' gone'}${PALE.includes(f[0])?' pale':''}" data-key="${esc(g.key)}"><span class="lid"></span><span class="rim"></span><span class="tin"><span class="label" style="background:${COLOR[f[0]]||NONE}">
+    <strong>${esc(g.name)}</strong>${on&&f.length?`<span class="fl">${f.slice(0,2).map(esc).join('・')}</span>`:''}<span class="pt">${g.avg?`<b>${g.avg.toFixed(1)}</b>`:'評価はまだ'}</span>${bars}</span>
+    ${on?`<span class="lv"><i style="width:${Math.min(100,g.left/g.full*100)}%"></i></span><span class="rest">残り ${g.left}g</span>`:''}</span></button>`;
+}
+const again=g=>REBUY.find(r=>r[0]===g.logs.find(l=>l.rebuy)?.rebuy)?.[1];
+const score=g=>g.avg?`<b>${g.avg.toFixed(1)}</b>/5`:'評価はまだ';
+const span=g=>[g.first&&day(g.first),g.last&&g.last!==g.first&&day(g.last)].filter(Boolean).join(' 〜 ');
+let sortBy='new',viewKey;
+function renderTastes(){
+  const all=collect(BEANS,LOGS,sortBy);
+  $('sortBox').hidden=all.length<2;seg('sort',[['new','最近の順'],['good','おいしい順']],sortBy,v=>{sortBy=v;renderTastes()});
+  $('total').hidden=!all.length;$('total').innerHTML=[['飲んだ豆',all.filter(g=>g.count).length,'種類'],['淹れた回数',all.reduce((a,g)=>a+g.count,0),'回'],['使った量',all.reduce((a,g)=>a+g.used,0),'g']].map(([a,b,u])=>`<div><span>${a}</span><b>${b}<small>${u}</small></b></div>`).join('');
+  const part=(t,a,none,c)=>{let h='';for(let i=0;i<a.length;i+=c)h+=`<div class="shelf n${c}">${a.slice(i,i+c).map(can).join('')}</div>`;
+    return `<h2 class="lead">${t}<small>${a.length}種類</small></h2>${h||`<p class="hint">${none}</p>`}`};
+  const used=FLAVORS.filter(f=>all.some(g=>topFlavors(g,LOGS)[0]===f));
+  $('cards').innerHTML=all.length?part('今ある豆',all.filter(g=>g.left>0),'今ある豆はありません',2)+part('飲み終えた豆',all.filter(g=>g.left<=0),'残りが0gになった豆が、ここに並びます',3)
+    +(used.length?`<p class="key"><span>ラベルの色＝一番感じた風味</span>${used.map(f=>`<span><i style="background:${COLOR[f]}"></i>${f}</span>`).join('')}</p>`:'')
+    :'<p class="empty">まだ豆がありません。「在庫」で豆を足して感想を記録すると、豆の缶がここに並びます。</p>';
+  $('cards').querySelectorAll('[data-key]').forEach(e=>e.onclick=()=>{viewKey=e.dataset.key;renderView();go('view')});
+}
+function renderView(){
+  const g=collect(BEANS,LOGS,'new').find(x=>x.key===viewKey);if(!g)return false;
+  const n=g.ids.length;
+  $('viewBody').className='body r-'+g.roast;
+  $('viewBody').innerHTML=`<h1>${esc(g.name)}</h1><p class="hint">${[name('roast',g.roast),n>1&&n+'袋',g.left>0?`残り ${g.left}g`:'飲み終えた豆'].filter(Boolean).join('・')}</p>
+    <p class="score">おいしさ ${score(g)}</p>${crest(g)}${chart(g)}
+    <p class="hint">${[span(g),`${g.count}回・${g.used}g`].filter(Boolean).join('　')}</p>
+    <h2 class="lead">1杯ごとの感想</h2>${g.logs.map(l=>`<button class="item log" data-log="${esc(l.id)}"><b>${day(l.date)}${l.score?`　おいしさ ${l.score}/5`:''}</b>
+      <span class="marks">${(l.flavor||[]).map(esc).join('・')||(l.score?'':'感想はまだ')}</span>${l.memo?`<span>${esc(l.memo)}</span>`:''}</button>`).join('')||'<p class="hint">この豆の記録はまだありません</p>'}`;
+  $('viewBody').querySelectorAll('[data-log]').forEach(e=>e.onclick=()=>openRec(LOGS.find(l=>l.id===e.dataset.log),'記録を直す','','view'));
+  return true;
+}
+$('viewBack').onclick=()=>leave('notes');
 /* 豆の味の傾向（記録の平均） */
 function chart(b){
   const p=profile(b,LOGS),rows=TASTES.filter(([k])=>p[k]),f=topFlavors(b,LOGS),re=REBUY.find(r=>r[0]===usedOf(b,LOGS).find(l=>l.rebuy)?.rebuy);
   return (rows.length?`<dl class="chart">${rows.map(([k,n,t])=>`<dt>${n}</dt><dd><span class="axis" role="img" aria-label="5段階で${p[k].toFixed(1)}"><i style="left:${(p[k]-1)*25}%"></i></span><em>${t[Math.round(p[k])-1]}</em></dd>`).join('')}</dl>`:'')
-    +(f.length?`<p>感じた風味　<b>${f.map(esc).join('・')}</b></p>`:'')+(re?`<p>次は　<b>${re[1]}</b></p>`:'');
+    +(f.length?`<p>感じた風味　${f.map(x=>`<b class="dot" style="--c:${COLOR[x]||NONE}">${esc(x)}</b>`).join('')}</p>`:'')+(re?`<p>次は　<b>${re[1]}</b></p>`:'');
 }
 function useBean(id){const b=beanOf(id);S.bean=id;S.roast=b.roast;store('drip.settings',S);renderSetup();go('setup')}
 $('add').onclick=()=>tab==='bean'?openBean():openRec({id:uid(),date:today(),beanId:beanOf(S.bean)?S.bean:null,beanName:'',g:S.beans,what:'手で足した記録',score:null,memo:''},'記録を足す','','notes');
 $('pick').onclick=()=>BEANS.length?openNotes('bean'):openBean();
-$('toLog').onclick=()=>openNotes('log');
+$('toLog').onclick=()=>openNotes('log');$('toTaste').onclick=()=>openNotes('taste');
 
 let E;
 function openBean(b){
   E=b?{...b}:{id:uid(),name:'',roast:S.roast,total:'',adj:0,opened:today()};E.isNew=!b;E.left0=b?stock(b,LOGS,1).left:'';
-  $('beanTitle').textContent=b?'豆を直す':'豆を足す';$('beanErr').textContent='';$('beanDel').hidden=!b;
+  $('beanTitle').textContent=b?'豆を直す':'豆を足す';$('beanErr').textContent='';$('beanDel').hidden=$('beanDelNote').hidden=!b;
   $('bName').value=E.name;$('bTotal').value=E.total;$('bLeft').value=E.left0;$('bOpened').value=E.opened||'';
   const r=()=>seg('bRoast',OPT.roast,E.roast,v=>{E.roast=v;r()});r();go('bean');
 }

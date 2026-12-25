@@ -13,7 +13,7 @@ function topFlavors(b,logs){
   const n={};for(const l of usedOf(b,logs))for(const f of l.flavor||[])n[f]=(n[f]||0)+1;
   return Object.keys(n).sort((x,y)=>n[y]-n[x]).slice(0,4);
 }
-const usedOf=(b,logs)=>logs.filter(l=>l.beanId===b.id);
+const usedOf=(b,logs)=>{const ids=b.ids||[b.id];return logs.filter(l=>ids.includes(l.beanId))};
 function stock(b,logs,per){
   const mine=usedOf(b,logs),used=mine.reduce((a,l)=>a+(l.g||0),0),left=Math.min(b.total,Math.max(0,b.total+(b.adj||0)-used));
   const sc=mine.map(l=>l.score).filter(Boolean);
@@ -26,6 +26,18 @@ function profile(b,logs){
   const o={},mine=usedOf(b,logs);
   for(const [k] of TASTES){const v=mine.map(l=>l[k]).filter(Boolean);if(v.length)o[k]=v.reduce((a,x)=>a+x,0)/v.length}
   return o;
+}
+/* 評価の一覧。同じ名前・同じ焙煎度の豆は、買い直した袋もまとめて1つにする。
+   full は残りがある袋の量だけの合計（残りの割合を出すため）。sort: new=最近飲んだ順 / good=おいしさの平均が高い順（評価なしは最後） */
+function collect(beans,logs,sort){
+  const m=new Map();
+  for(const b of beans){const k=b.roast+'|'+b.name.normalize('NFKC').replace(/\s+/g,'').toLowerCase();
+    if(!m.has(k))m.set(k,{key:k,name:b.name,roast:b.roast,ids:[],left:0,full:0,opened:''});
+    const g=m.get(k);g.ids.push(b.id);const v=stock(b,logs,1).left;g.left+=v;if(v)g.full+=b.total;if(b.opened&&(!g.opened||b.opened<g.opened))g.opened=b.opened}
+  const a=[...m.values()].map(g=>{const mine=usedOf(g,logs),sc=mine.map(l=>l.score).filter(Boolean),d=mine.map(l=>l.date).sort();
+    return {...g,logs:mine,count:mine.length,used:mine.reduce((x,l)=>x+(l.g||0),0),avg:sc.length?sc.reduce((x,y)=>x+y,0)/sc.length:null,first:g.opened||d[0]||'',last:d[d.length-1]||''}});
+  const when=(x,y)=>(y.last||y.first).localeCompare(x.last||x.first);
+  return a.sort(sort==='good'?(x,y)=>(y.avg||0)-(x.avg||0)||when(x,y):when);
 }
 /* 最初の版の記録（id なし）を今の形にする。最初の版の「薄い」「苦い」などは淹れ方の感想なので、メモに移して残す */
 function migrate(logs){
@@ -46,4 +58,4 @@ function mergeBackup(cur,inc){
   const add=(a,b,ok)=>{const have=new Set(a.map(x=>x.id));return a.concat(b.filter(x=>ok(x)&&!have.has(x.id)))};
   return {beans:add(cur.beans,inc.beans,okB),logs:sortLogs(add(cur.logs,inc.logs,okL))};
 }
-if(typeof module!=='undefined')module.exports={topFlavors,stock,adjFor,profile,migrate,mergeBackup,sortLogs};
+if(typeof module!=='undefined')module.exports={topFlavors,collect,stock,adjFor,profile,migrate,mergeBackup,sortLogs};

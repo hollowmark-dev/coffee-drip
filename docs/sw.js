@@ -1,5 +1,5 @@
 // つながるときは新しい版、つながらないときは保存した版を使う
-const C='drip-v2',F=['./','index.html','style.css','recipes.js','notes.js','app.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png'];
+const C='drip-v3',F=['./','index.html','style.css','recipes.js','notes.js','app.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('drip-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;

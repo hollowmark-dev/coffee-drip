@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>評価タブのデザイン案</title>
+<style>
+:root{--bg:#151412;--ink:#F5EFE5;--sub:#A89F93;--acc:#E69145;--line:rgba(245,239,229,.16);--num:"Bahnschrift","DIN Alternate","Roboto Condensed","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;margin:0}
+body{background:#0c0b0a;color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;line-height:1.55}
+.tool{position:sticky;top:0;z-index:5;background:#0c0b0a;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:center}
+.tool div{display:flex;border:1px solid rgba(245,239,229,.34);border-radius:6px;overflow:hidden}
+.tool button{min-height:42px;padding:0 13px;border:0;background:none;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.tool [aria-pressed=true]{background:var(--ink);color:#151412;font-weight:700}
+.row{display:flex;gap:28px;justify-content:center;padding:8px 0 40px}
+.col{width:360px;flex:none}.col>h1{font-size:20px;padding:6px 16px 0}.col>p{font-size:14px;color:var(--sub);padding:0 16px 10px;min-height:54px}
+.phone{background:var(--bg);height:780px;overflow-y:auto;scrollbar-width:none;padding:0 16px 32px;border:1px solid var(--line)}
+.phone::-webkit-scrollbar{display:none}
+.nav{display:flex;margin:14px 0 12px;border:1px solid rgba(245,239,229,.34);border-radius:6px;overflow:hidden}
+.nav span{flex:1;text-align:center;font-weight:700;padding:9px 0}.nav span:nth-child(2){background:var(--ink);color:#151412}
+.phone h2{font-size:18px;margin:22px 0 10px;display:flex;justify-content:space-between;align-items:baseline}.phone h2 small{font-size:13px;font-weight:400;color:var(--sub)}
+.n{font-family:var(--num);font-weight:700}
+.sum{font-size:14px;color:var(--sub)}
+button.t{background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0}
+@media(max-width:759px){.col:not(.on){display:none}.row{padding-top:0}.col{width:100%;max-width:400px}.phone{height:auto;border:0}}
+@media(min-width:760px){#pick{display:none!important}.row{overflow-x:auto;justify-content:safe center}}
+/* A 紋 */
+.crestNow{display:flex;align-items:center;gap:16px;padding:6px 0 14px}.crestNow svg{width:136px;flex:none;margin-left:-4px}.crestNow b{font-size:17px;line-height:1.4;display:block}
+.crestNow .n{font-size:32px;line-height:1.2}.crestNow p{font-size:14px}.crestNow small{font-size:13px;color:var(--sub)}
+.crests{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 8px}.crests div{text-align:center;min-width:0}.crests svg{width:100%}
+.crests b{font-size:13px;line-height:1.4;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.crests .n{font-size:18px;color:var(--sub)}
+/* B 地図 */
+.map{display:block;width:100%;margin-top:10px;border:1px solid var(--line);touch-action:manipulation}.map text{font-size:13px;fill:var(--sub)}.map .nm{fill:var(--ink);font-weight:700}
+.map g{cursor:pointer}
+.sel{border-left:4px solid var(--acc);padding:4px 0 4px 12px;margin:14px 0 0;min-height:86px}.sel b{font-size:17px;display:block;line-height:1.4}.sel .n{font-size:26px;line-height:1.3}.sel p{font-size:14px}
+.li{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;border-bottom:1px solid var(--line)!important}.li i{width:14px;height:14px;border-radius:50%;flex:none}.li span{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li .n{font-size:18px}
+/* C 缶 */
+.shelf{display:grid;gap:0 10px;border-bottom:5px solid #3A332B;margin-bottom:20px;align-items:end}.shelf.two{grid-template-columns:1fr 1fr}.shelf.three{grid-template-columns:repeat(3,1fr)}
+.can{position:relative}.can .lid{height:12px;margin:0 5px;border-radius:4px 4px 0 0;background:#8E8578}.can .rim{height:5px;background:#6E665B;border-radius:2px}
+.can .bd{background:#2B2722;padding:9px 0 8px;position:relative}.can .lb{color:#151412;padding:8px 9px;height:146px;display:flex;flex-direction:column}
+.can .lb.d{color:#F5EFE5}
+.can b{font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.can .n{font-size:28px;line-height:1;margin-top:auto;padding-top:6px}
+.can em{font-style:normal;font-size:13px}.can .lv{height:8px;background:#151412;margin:9px 9px 0}.can .lv i{display:block;height:100%;background:var(--acc)}
+.can .g{font-size:13px;padding:4px 9px 0;color:var(--sub)}
+.gone .lid{visibility:hidden}.gone .bd{padding:7px 0}.gone .lb{padding:7px 6px;height:124px}.gone b{font-size:13px}.gone .n{font-size:22px}
+.key{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--sub)}.key i{display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px}
+/* D 地層 */
+.strata{margin:0 -16px;padding-top:40px}.st{position:relative;margin-top:-1px;padding:4px 16px 46px}.st svg{position:absolute;left:0;bottom:calc(100% - 1px);width:100%;height:44px}
+.st .r{display:flex;gap:12px;align-items:flex-start;position:relative}.st b{font-size:17px;line-height:1.35;flex:1}.st .n{font-size:32px;line-height:1}
+.st p{font-size:14px;position:relative}.st.d{color:#F5EFE5}.st:not(.d){color:#151412}
+.st .lv{height:7px;margin-top:8px;border:1px solid currentColor;position:relative}.st .lv i{display:block;height:100%;background:currentColor}
+</style></head><body>
+<div class="tool"><div id="pick"></div><div id="count"></div></div>
+<div class="row" id="row"></div>
+<script>
+const T=['酸味','苦味','甘み','コク','香り','後味'],R={L:['浅煎り','#F0C27A'],M:['中煎り','#E08A3E'],D:['深煎り','#B4623A']};
+const FC={'フルーツ':'#E0714C','柑橘':'#E8AE3C','ベリー':'#A8405E','花':'#D79DB4','紅茶':'#A9552F','はちみつ':'#DDB457','キャラメル':'#C07A34','チョコ':'#744437','ナッツ':'#BC9A6C','香ばしい':'#8A6646','スパイス':'#97914C','草・豆っぽい':'#7F9E79'},FL=Object.keys(FC);
+const dark=f=>['ベリー','紅茶','チョコ','香ばしい'].includes(f);
+const B=[ // 名前,焙煎,味6,おいしさ,風味,回数,g,残り,全量,また買う
+['エチオピア イルガチェフェ ナチュラル','L',[4.6,1.4,3.6,2,4.8,3.4],4.6,['ベリー','花','紅茶'],6,120,80,200,1],
+['マンデリン G1','D',[1.2,4.4,2.8,4.8,3.8,4.6],4.2,['スパイス','チョコ','香ばしい'],3,60,140,200,1],
+['グアテマラ アンティグア','M',[3,2.8,3.6,3.2,3.4,3],3.8,['キャラメル','柑橘'],9,185,15,200,0],
+['ケニア AA','L',[5,2,3,3,4.4,4],4.4,['柑橘','ベリー'],10,200,0,200,1],
+['ブラジル サントス','M',[2,3,3,3,2.4,2],3.0,['ナッツ','チョコ'],15,300,0,300,0],
+['コスタリカ ハニー','M',[3.2,2,4.8,2.8,3.8,3.2],4.7,['はちみつ','フルーツ'],5,100,0,100,1],
+['コロンビア スプレモ','M',[2.6,3.2,3,3.6,3,3],3.4,['キャラメル','ナッツ'],10,200,0,200,0],
+['深煎りブレンド','D',[1,5,2,4.6,3.4,4],2.8,['チョコ','香ばしい'],10,200,0,200,-1],
+['ルワンダ','L',[3.8,1.8,3.4,2.2,3.6,2.4],3.9,['紅茶','柑橘'],5,100,0,100,0],
+['パナマ ゲイシャ','L',[4.2,1,4.4,1.6,5,4.6],5.0,['花','柑橘','紅茶'],2,40,0,40,1],
+['ペルー オーガニック','M',[2.4,2.6,2.6,2.4,2.2,2],2.6,['草・豆っぽい','ナッツ'],10,200,0,200,-1],
+['イタリアンロースト','D',[1,4.8,1.6,5,2.8,3.6],3.3,['香ばしい','スパイス'],10,200,0,200,0]
+].map(([n,r,t,s,f,c,g,left,tot,re])=>({n,r,t,s,f,c,g,left,tot,re}));
+const RE={1:'また買う',0:'迷う','-1':'もういい'},P=(a,r)=>{const q=(a-90)*Math.PI/180;return [Math.cos(q)*r,Math.sin(q)*r].map(x=>+x.toFixed(1))};
+const head=b=>`<div class="nav"><span>在庫</span><span>評価</span><span>記録</span></div><p class="sum">飲んだ豆 ${b.length}種類・${b.reduce((a,x)=>a+x.c,0)}回・${b.reduce((a,x)=>a+x.g,0)}g</p>`;
+const h2=(t,a)=>a.length?`<h2>${t}<small>${a.length}種類</small></h2>`:'';
+const arc=(r,p,w)=>`<circle r="${r}" fill="none" stroke="rgba(245,239,229,.2)" stroke-width="${w}"/><circle r="${r}" fill="none" stroke="#E69145" stroke-width="${w}" pathLength="100" stroke-dasharray="${p*100} 100" transform="rotate(-90)"/>`;
+/* A */
+function crest(b){
+  const c=R[b.r][1],top=FC[b.f[0]];
+  const petals=b.t.map((v,i)=>{const L=13+v*6.6,w=6+v*3.1;return `<path transform="rotate(${i*60})" d="M0 -11C${-w*.7} ${-L*.45} ${-w} ${-L*.8} 0 ${-L}C${w} ${-L*.8} ${w*.7} ${-L*.45} 0 -11Z"/>`}).join('');
+  const marks=b.f.map((f,k)=>{const [x,y]=P(FL.indexOf(f)*30+15,51.5);return `<circle cx="${x}" cy="${y}" r="${k?3:4.6}" fill="${FC[f]}"/>`}).join('');
+  return `<svg viewBox="-62 -62 124 124" role="img" aria-label="${b.n}の紋"><g ${b.re<0?`fill="none" stroke="${c}" stroke-width="1.5"`:`fill="${c}"`}>${petals}</g><circle r="7" fill="${top}"/>${marks}${b.left?arc(58.5,b.left/b.tot,4):`<circle r="58.5" fill="none" stroke="${c}" stroke-width="${b.re>0?2.5:1}" opacity="${b.re>0?1:.55}"/>`}</svg>`}
+const A=b=>{const now=b.filter(x=>x.left),end=b.filter(x=>!x.left);return head(b)+h2('今ある豆',now)+now.map(x=>`<div class="crestNow">${crest(x)}<div><b>${x.n}</b><span class="n">${x.s.toFixed(1)}</span><p>${x.f.join('・')}</p><small>残り ${x.left}g</small></div></div>`).join('')
+  +h2('飲み終えた豆',end)+`<div class="crests">${end.map(x=>`<div>${crest(x)}<b>${x.n}</b><span class="n">${x.s.toFixed(1)}</span></div>`).join('')}</div>`};
+/* B */
+let sel=0;
+function mapv(b){
+  const W=326,H=330,pt=b.map(x=>({x:W/2+(x.t[1]-x.t[0])/4*128,y:H/2-(x.t[3]-3)/2*122,r:7+x.s*1.7+(x.left?5:0)}));
+  for(let k=0;k<60;k++)for(let i=0;i<pt.length;i++)for(let j=0;j<i;j++){const a=pt[i],c=pt[j],dx=a.x-c.x||.1,dy=a.y-c.y||.1,d=Math.hypot(dx,dy),m=a.r+c.r+2-d;if(m>0){a.x+=dx/d*m/2;a.y+=dy/d*m/2;c.x-=dx/d*m/2;c.y-=dy/d*m/2}}
+  const grid=[1,2,3,4,5,6,7].map(i=>`<path d="M${W/8*i} 0V${H}M0 ${H/8*i}H${W}" stroke="rgba(245,239,229,${i===4?.3:.07})"/>`).join('');
+  const s=b[sel]||b[0],i0=b.indexOf(s),p=pt[i0];
+  const row=x=>`<button class="t li" data-i="${b.indexOf(x)}"><i style="background:${R[x.r][1]}"></i><span>${x.n}</span><span class="n" style="flex:none">${x.s.toFixed(1)}</span></button>`;
+  const now=b.filter(x=>x.left),end=b.filter(x=>!x.left);
+  return head(b)+`<svg class="map" viewBox="0 0 ${W} ${H}">${grid}<text x="${W/2}" y="17" text-anchor="middle">コクが重い</text><text x="${W/2}" y="${H-8}" text-anchor="middle">軽い</text><text x="8" y="${H/2-7}">酸味</text><text x="${W-8}" y="${H/2-7}" text-anchor="end">苦味</text>
+   <path d="M${p.x} 24V${H-24}M40 ${p.y}H${W-40}" stroke="#E69145" stroke-dasharray="2 4"/>
+   ${b.map((x,i)=>`<g data-i="${i}" transform="translate(${pt[i].x} ${pt[i].y})"><circle r="22" fill="transparent"/><circle r="${pt[i].r-(x.left?5:0)}" fill="${R[x.r][1]}" ${i===i0?'stroke="#F5EFE5" stroke-width="2.5"':'stroke="#151412"'}/>${x.left?arc(pt[i].r-.5,x.left/x.tot,3):''}</g>`).join('')}</svg>
+   <div class="sel"><b>${s.n}</b><span class="n">${s.s.toFixed(1)}</span><p>${s.f.join('・')}</p><p style="color:var(--sub)">${R[s.r][0]}・${s.c}回・${s.left?`残り ${s.left}g`:RE[s.re]}</p></div>`+h2('今ある豆',now)+now.map(row).join('')+h2('飲み終えた豆',end)+end.map(row).join('');
+}
+/* C */
+const bars=(t,w)=>`<svg viewBox="0 0 60 20" style="width:${w}px;display:block;margin-top:6px" aria-hidden="true">${t.map((v,i)=>`<rect x="${i*10}" y="${20-v*4}" width="7" height="${v*4}" fill="currentColor"/>`).join('')}</svg>`;
+const can=(x,gone)=>`<div class="can ${gone?'gone':''}"><div class="lid"></div><div class="rim"></div><div class="bd"><div class="lb ${dark(x.f[0])?'d':''}" style="background:${FC[x.f[0]]}"><b>${x.n}</b>${gone?'':`<em>${x.f.slice(0,2).join('・')}</em>`}<span class="n">${x.s.toFixed(1)}</span>${bars(x.t,gone?60:84)}</div>${gone?'':`<div class="lv"><i style="width:${x.left/x.tot*100}%"></i></div><p class="g">残り ${x.left}g</p>`}</div></div>`;
+const rows=(a,n,c,g)=>{let o='';for(let i=0;i<a.length;i+=n)o+=`<div class="shelf ${c}">${a.slice(i,i+n).map(x=>can(x,g)).join('')}</div>`;return o};
+const C=b=>{const now=b.filter(x=>x.left),end=b.filter(x=>!x.left),u=[...new Set(b.map(x=>x.f[0]))];return head(b)+h2('今ある豆',now)+rows(now,2,'two')+h2('飲み終えた豆',end)+rows(end,3,'three',1)+`<p class="key">${u.map(f=>`<span><i style="background:${FC[f]}"></i>${f}</span>`).join('')}</p>`};
+/* D */
+function edge(t,c){const p=t.map((v,i)=>[i*72,30-(v-1)*6.6]);let d=`M0 31V${p[0][1]}`;for(let i=1;i<6;i++){const m=(p[i-1][0]+p[i][0])/2;d+=`C${m} ${p[i-1][1]} ${m} ${p[i][1]} ${p[i][0]} ${p[i][1]}`}return `<svg viewBox="0 0 360 30" preserveAspectRatio="none" aria-hidden="true"><path d="${d}V31Z" fill="${c}"/><path d="${d.replace(/^M0 31V(\S+?)C/,'M0 $1C')}" fill="none" stroke="#151412" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`}
+const st=x=>`<div class="st ${dark(x.f[0])?'d':''}" style="background:${FC[x.f[0]]};min-height:${Math.round(92+x.g*.2)}px">${edge(x.t,FC[x.f[0]])}<div class="r"><b>${x.n}</b><span class="n">${x.s.toFixed(1)}</span></div><p>${x.f.join('・')}</p><p>${R[x.r][0]}・${x.c}回${x.left?`・残り ${x.left}g`:x.re>0?'・また買う':''}</p>${x.left?`<div class="lv"><i style="width:${x.left/x.tot*100}%"></i></div>`:''}</div>`;
+const D=b=>{const now=b.filter(x=>x.left),end=b.filter(x=>!x.left);return head(b)+h2('今ある豆',now)+(now.length?`<div class="strata">${now.map(st).join('')}</div>`:'')+h2('飲み終えた豆',end)+(end.length?`<div class="strata">${end.map(st).join('')}</div>`:'')};
+
+const V=[['A','豆の紋','味の6項目が花びらになり、豆ごとに違う紋ができる。集めるほど図鑑になる',A],['B','味の地図','酸味か苦味か、軽いか重いかで豆を置く。自分の好みの偏りが見える',mapv],['C','缶の棚','豆が缶になって棚に並ぶ。ラベルの色は一番感じた風味',C],['D','地層','飲んだ豆が色の層で積もる。波の形が味、厚みが使った量',D]];
+let n=12,on='A';const S={1:[0],4:[0,1,3,4],12:B.map((_,i)=>i)};
+$row=document.getElementById('row');$row.innerHTML=V.map(([k,t,d])=>`<section class="col" id="c${k}"><h1>${k}　${t}</h1><p>${d}</p><div class="phone"></div></section>`).join('');
+function draw(){const b=S[n].map(i=>B[i]);V.forEach(([k,,,f])=>{const c=document.getElementById('c'+k);c.classList.toggle('on',k===on);c.querySelector('.phone').innerHTML=f(b)});
+  document.querySelectorAll('#cB [data-i]').forEach(e=>e.onclick=()=>{sel=+e.dataset.i;draw()});
+  seg('pick',V.map(v=>[v[0],v[0]+' '+v[1].slice(-3).replace('の紋','紋').replace('の地図','地図').replace('の棚','棚')]),on,v=>{on=v;draw();scrollTo(0,0)});seg('count',[[1,'1種類'],[4,'4種類'],[12,'12種類']],n,v=>{n=v;sel=0;draw()})}
+function seg(id,o,v,f){const e=document.getElementById(id);e.replaceChildren(...o.map(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',k===v);b.onclick=()=>f(k);return b}))}
+draw();
+</script></body></html>

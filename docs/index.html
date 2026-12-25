@@ -47,7 +47,7 @@
       <ol class="schedule" id="schedule"></ol>
       <button class="link" id="why">このレシピの根拠を見る</button>
     </section>
-    <section><h2>記録</h2><p id="last"></p><button class="link" id="toLog">これまでの記録を見る</button></section>
+    <section><h2>記録</h2><p id="last"></p><div class="links"><button class="link" id="toTaste">豆の評価を見る</button><button class="link" id="toLog">これまでの記録を見る</button></div></section>
   </div>
   <footer><button class="primary" id="toPrep">準備へ進む</button></footer>
 </main>
@@ -98,10 +98,16 @@
   <div class="tabs"><div class="seg big" id="tab" role="radiogroup" aria-label="表示するもの"></div></div>
   <div class="body">
     <div id="beanList"></div><div id="logList"></div>
-    <div class="backup"><button class="link" id="export">控えを保存</button><button class="link" id="import">控えを読み込む</button><input type="file" id="file" accept="application/json,.json" hidden></div>
-    <p class="hint" id="backupMsg" role="status">記録はこのスマホの中だけにあります。機種変更の前に控えを保存してください</p>
+    <div id="tasteList"><div class="total" id="total"></div><div id="sortBox"><div class="seg" id="sort" role="radiogroup" aria-label="並べ方"></div></div><div id="cards"></div></div>
+    <div id="backup"><div class="backup"><button class="link" id="export">控えを保存</button><button class="link" id="import">控えを読み込む</button><input type="file" id="file" accept="application/json,.json" hidden></div>
+    <p class="hint" id="backupMsg" role="status">記録はこのスマホの中だけにあります。機種変更の前に控えを保存してください</p></div>
   </div>
   <footer><button class="primary" id="add"></button></footer>
+</main>
+
+<main id="view" class="screen" hidden>
+  <header class="bar"><button class="link" id="viewBack">評価の一覧に戻る</button></header>
+  <div class="body" id="viewBody"></div>
 </main>
 
 <main id="bean" class="screen" hidden>
@@ -116,6 +122,7 @@
     </div>
     <h2>焙煎度</h2><div class="seg" id="bRoast" role="radiogroup" aria-label="豆の焙煎度"></div>
     <button class="link danger" id="beanDel">この豆を消す</button>
+    <p class="hint" id="beanDelNote">飲み終えた豆は、消さずに残りを0gにすると「評価」で見返せます</p>
   </div>
   <footer><p class="err" id="beanErr" role="alert"></p><button class="primary" id="beanSave">保存する</button></footer>
 </main>
